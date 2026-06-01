@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binary Search Explorer | Didática</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f1a;
+            --card-bg: #161b2a;
+            --primary: #38bdf8;
+            --secondary: #818cf8;
+            --accent: #f472b6;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --discarded: #2d3748;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --border: #2d3748;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            max-width: 800px;
+        }
+
+        h1 {
+            font-family: 'Fira Code', monospace;
+            font-size: clamp(1.5rem, 5vw, 2.2rem);
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .controls {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1.2rem;
+            width: 100%;
+            max-width: 1000px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
+
+        label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        input {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: white;
+            padding: 0.7rem;
+            border-radius: 8px;
+            outline: none;
+            font-family: 'Fira Code', monospace;
+            width: 100%;
+        }
+
+        .btn-group { display: flex; gap: 0.5rem; align-items: flex-end; }
+
+        button {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            padding: 0.8rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        button.secondary { background: var(--warning); }
+        button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .search-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .search-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        .status-info { font-family: 'Fira Code', monospace; color: var(--accent); font-size: 0.9rem; }
+
+        .attempts-badge {
+            background: var(--border);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--warning);
+            font-weight: bold;
+        }
+
+        .numbers-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+
+        .num-box {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+            color: var(--text-dim);
+        }
+
+        /* Estados da Busca */
+        .num-box.discarded { opacity: 0.15; transform: scale(0.9); }
+        .num-box.in-range { border-color: var(--secondary); color: var(--text); background: rgba(129, 140, 248, 0.05); }
+        .num-box.checking { 
+            border-color: var(--accent); 
+            background: rgba(244, 114, 182, 0.2); 
+            color: var(--accent);
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(244, 114, 182, 0.3);
+            z-index: 5;
+        }
+        .num-box.found { 
+            border-color: var(--success); 
+            background: rgba(74, 222, 128, 0.2); 
+            color: var(--success);
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.4);
+        }
+
+        .explanation {
+            background: #0b0f1a;
+            padding: 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            min-height: 100px;
+            border-left: 4px solid var(--primary);
+            color: var(--text-dim);
+        }
+
+        .highlight { font-weight: bold; color: var(--primary); }
+        .h-accent { color: var(--accent); font-weight: bold; }
+        .h-warning { color: var(--warning); font-weight: bold; }
+
+        @media (max-width: 600px) {
+            .num-box { width: 30px; height: 30px; font-size: 0.7rem; }
+            .controls { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>{ binary_search_explorer }</h1>
+        <p style="color: var(--text-dim); font-size: 0.9rem;">Otimizando a busca através da divisão estratégica.</p>
+    </header>
+
+    <div class="controls">
+        <div class="input-group">
+            <label>Itens na Lista (4-128)</label>
+            <input type="number" id="listSize" value="16" min="4" max="128">
+        </div>
+        <div class="input-group">
+            <label>Número Alvo</label>
+            <input type="number" id="targetValue" value="11">
+        </div>
+        <div class="input-group">
+            <label>Velocidade</label>
+            <input type="range" id="speed" min="100" max="2000" value="800" style="direction: rtl;">
+        </div>
+        <div class="btn-group">
+            <button onclick="startSearch()">Buscar</button>
+            <button class="secondary" onclick="setWorstCase()">Pior Caso</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="search-card">
+            <div class="search-header">
+                <span class="status-info" id="statusText">// Inicializando...</span>
+                <span class="attempts-badge">Tentativas: <span id="attemptCount">0</span></span>
+            </div>
+            <div class="numbers-grid" id="grid"></div>
+            <div class="explanation" id="exp">
+                Defina o tamanho da lista e o alvo para começar.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSession = 0;
+        let list = [];
+
+        window.onload = () => {
+            initPreview();
+        };
+
+        function sleep() {
+            return new Promise(resolve => setTimeout(resolve, document.getElementById('speed').value));
+        }
+
+        function initPreview() {
+            const size = 16;
+            list = Array.from({ length: size }, (_, i) => i + 1);
+            renderGrid(-1, -1, -1);
+            updateExp("Lista padrão carregada de 1 a 16. O número alvo inicial é 11.");
+        }
+
+        function renderGrid(low, mid, high, foundIdx = -1) {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            
+            list.forEach((val, idx) => {
+                const box = document.createElement('div');
+                box.className = 'num-box';
+                box.textContent = val;
+
+                if (foundIdx === idx) {
+                    box.classList.add('found');
+                } else if (idx === mid) {
+                    box.classList.add('checking');
+                } else if (idx >= low && idx <= high) {
+                    box.classList.add('in-range');
+                } else if (low !== -1) {
+                    box.classList.add('discarded');
+                }
+
+                grid.appendChild(box);
+            });
+        }
+
+        function updateExp(msg) {
+            document.getElementById('exp').innerHTML = `<span>> </span>${msg}`;
+        }
+
+        function setWorstCase() {
+            const size = parseInt(document.getElementById('listSize').value);
+            document.getElementById('targetValue').value = size;
+            startSearch();
+        }
+
+        async function startSearch() {
+            currentSession++;
+            const session = currentSession;
+            
+            let size = parseInt(document.getElementById('listSize').value);
+            if (size > 128) size = 128;
+            if (size < 4) size = 4;
+            document.getElementById('listSize').value = size;
+
+            const target = parseInt(document.getElementById('targetValue').value);
+            list = Array.from({ length: size }, (_, i) => i + 1);
+            
+            let low = 0;
+            let high = list.length - 1;
+            let attempts = 0;
+            let found = false;
+
+            document.getElementById('attemptCount').textContent = attempts;
+            document.getElementById('statusText').textContent = `// Buscando por: ${target}`;
+
+            while (low <= high) {
+                if (session !== currentSession) return;
+                
+                attempts++;
+                document.getElementById('attemptCount').textContent = attempts;
+                
+                let mid = Math.floor((low + high) / 2);
+                
+                updateExp(`Passo ${attempts}: Calculando o meio entre o índice ${low} e ${high}.<br>O elemento central é <span class="h-accent">${list[mid]}</span>.`);
+                renderGrid(low, mid, high);
+                await sleep();
+
+                if (list[mid] === target) {
+                    updateExp(`<b>Sucesso!</b> Encontramos o número <span class="h-accent">${target}</span> na tentativa <span class="h-warning">${attempts}</span>.`);
+                    renderGrid(low, -1, high, mid);
+                    found = true;
+                    break;
+                } else if (list[mid] < target) {
+                    updateExp(`Como <span class="h-accent">${list[mid]}</span> é menor que o alvo (${target}), descartamos a metade esquerda.`);
+                    low = mid + 1;
+                } else {
+                    updateExp(`Como <span class="h-accent">${list[mid]}</span> é maior que o alvo (${target}), descartamos a metade direita.`);
+                    high = mid - 1;
+                }
+                
+                renderGrid(low, -1, high);
+                await sleep();
+            }
+
+            if (!found && session === currentSession) {
+                updateExp(`O número <span class="h-accent">${target}</span> não existe na lista. Terminamos após <span class="h-warning">${attempts}</span> tentativas.`);
+                renderGrid(-1, -1, -1);
+            }
+        }
+    </script>
+</body>
+</html>
